@@ -1,0 +1,79 @@
+name: LexiFlow Plus Android ARM64
+
+on:
+  push:
+    branches:
+      - "lexiflow-plus/android16-arm64"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-arm64-debug:
+    name: Build Android ARM64 test APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "11"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget file libssl-dev pkg-config libwebkit2gtk-4.1-dev             libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download offline dictionary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.1.5 --repo killsiwk1/LexiFlow-Reader --pattern 'ECDICT.lexdict'
+          python3 scripts/unpack_dictionary.py ECDICT.lexdict
+
+      - name: Run project tests
+        run: pnpm test
+
+      - name: Build Android ARM64 debug APK
+        run: pnpm tauri android build --apk --debug --target aarch64 --ci
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LexiFlow-Plus-Android16-ARM64-DEBUG
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
