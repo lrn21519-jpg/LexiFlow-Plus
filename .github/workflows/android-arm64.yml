@@ -7,11 +7,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: read
 
 jobs:
   android-arm64-debug:
-    name: Build Android ARM64 test APK
+    name: Build and publish Android ARM64 test APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -51,7 +52,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential curl wget file libssl-dev pkg-config libwebkit2gtk-4.1-dev             libayatana-appindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y build-essential curl wget file libssl-dev pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
 
       - name: Install JavaScript dependencies
         run: pnpm install --frozen-lockfile
@@ -69,10 +70,35 @@ jobs:
       - name: Build Android ARM64 debug APK
         run: pnpm tauri android build --apk --debug --target aarch64 --ci
 
-      - name: Upload test APK
+      - name: Upload test APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: LexiFlow-Plus-Android16-ARM64-DEBUG
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Download APK for public release
+        uses: actions/download-artifact@v4
+        with:
+          name: LexiFlow-Plus-Android16-ARM64-DEBUG
+          path: release-assets
+
+      - name: Publish public APK download
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: android16-arm64-latest
+          name: LexiFlow Plus Android ARM64 (测试版)
+          body: |
+            LexiFlow Plus Android ARM64 测试安装包。
+
+            - 构建目标：Android ARM64
+            - Android SDK 平台：API 36
+            - 版本性质：Debug 测试版，尚未完成真机验收
+            - 安装前请卸载签名不一致的旧版；卸载会清除旧版本地数据，请先备份。
+
+            每次 Android ARM64 构建成功后，此发行页会自动更新 APK。
+          files: release-assets/*.apk
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
