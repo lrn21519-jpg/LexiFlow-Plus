@@ -1,6 +1,6 @@
 {
-  "productName": "LexiFlow",
-  "version": "1.1.5",
+  "productName": "LexiFlow Plus",
+  "version": "1.2.0",
   "identifier": "app.lexiflow.reader",
   "build": {
     "frontendDist": "../dist",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "LexiFlow",
+        "title": "LexiFlow Plus",
         "width": 1180,
         "height": 800,
         "minWidth": 360,
